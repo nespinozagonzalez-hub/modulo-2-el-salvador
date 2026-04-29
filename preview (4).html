@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Misión 2 — Reconstruyendo el diseño del caso</title>
+  <style>
+    :root{
+      --azul-1:#013760;
+      --azul-2:#084e8b;
+      --azul-3:#0b5ea9;
+      --amarillo:#fcd906;
+      --amarillo-soft:rgba(252,217,6,.18);
+      --panel:rgba(3,55,96,.88);
+      --panel-soft:rgba(7,34,58,.76);
+      --panel-line:rgba(252,217,6,.30);
+      --text:#f5f7fb;
+      --muted:#d6dfec;
+      --shadow:0 18px 50px rgba(0,0,0,.38);
+      --radius:24px;
+      --slide-pad:clamp(22px, 2.2vw, 34px);
+    }
+
+    *{box-sizing:border-box}
+    html,body{
+      margin:0;
+      width:100%;
+      height:100%;
+      overflow:hidden;
+      font-family:"Trebuchet MS","Segoe UI",Tahoma,Geneva,Verdana,sans-serif;
+      background:#041628;
+      color:var(--text);
+    }
+
+    body{
+      position:relative;
+      background:
+        radial-gradient(circle at 10% 12%, rgba(252,217,6,.10), transparent 20%),
+        radial-gradient(circle at 86% 16%, rgba(8,78,139,.24), transparent 28%),
+        radial-gradient(circle at 82% 82%, rgba(252,217,6,.05), transparent 24%),
+        linear-gradient(180deg, #08284a 0%, #041628 60%, #03111f 100%);
+    }
+
+    .particles, .particles::before, .particles::after{
+      content:"";
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(252,217,6,.70) 0 1px, transparent 2px),
+        radial-gradient(circle at 22% 68%, rgba(255,255,255,.30) 0 1px, transparent 2px),
+        radial-gradient(circle at 54% 30%, rgba(252,217,6,.45) 0 1px, transparent 2px),
+        radial-gradient(circle at 72% 62%, rgba(255,255,255,.24) 0 1px, transparent 2px),
+        radial-gradient(circle at 88% 20%, rgba(252,217,6,.45) 0 1px, transparent 2px),
+        radial-gradient(circle at 92% 78%, rgba(255,255,255,.22) 0 1px, transparent 2px),
+        radial-gradient(circle at 40% 84%, rgba(252,217,6,.50) 0 1px, transparent 2px);
+      animation: drift 18s linear infinite;
+      opacity:.65;
+    }
+    .particles::before{ animation-duration: 28s; opacity:.35; transform:scale(1.06); }
+    .particles::after{ animation-duration: 36s; opacity:.22; transform:scale(1.12); }
+
+    @keyframes drift {
+      from{ transform:translateY(0); }
+      50%{ transform:translateY(-18px); }
+      to{ transform:translateY(-40px); }
+    }
+
+    .noise{
+      position:fixed; inset:0; pointer-events:none; opacity:.06;
+      background-image:
+        linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+      background-size: 4px 4px, 4px 4px;
+      mix-blend-mode:soft-light;
+    }
+
+    .screen{
+      position:absolute; inset:0;
+      display:none;
+      padding: clamp(20px, 2vw, 32px);
+      min-height:0;
+    }
+    .screen.active{ display:grid; z-index:2; }
+
+    /* Intro */
+    .intro{
+      grid-template-columns:1fr;
+      place-items:center;
+      overflow:hidden;
+    }
+    .intro::before{
+      content:"";
+      position:absolute; inset:0;
+      background:
+        linear-gradient(180deg, rgba(1,55,96,.96), rgba(2,18,33,.98)),
+        radial-gradient(circle at center, rgba(252,217,6,.10), transparent 32%),
+        radial-gradient(circle at 50% 78%, rgba(8,78,139,.18), transparent 38%);
+      z-index:0;
+    }
+    .intro-frame{
+      position:relative;
+      z-index:1;
+      width:min(980px, 96vw);
+      min-height:min(76vh, 860px);
+      padding:clamp(28px, 3vw, 48px);
+      border-radius:34px;
+      border:1px solid rgba(252,217,6,.34);
+      background:linear-gradient(180deg, #0a3f6f 0%, #08335b 42%, #051f39 100%);
+      box-shadow:var(--shadow), inset 0 0 0 1px rgba(255,255,255,.05);
+      overflow:hidden;
+      display:grid;
+      grid-template-rows:auto 1fr auto;
+      gap:24px;
+    }
+    .intro-frame::before{
+      content:"";
+      position:absolute;
+      inset:18px;
+      border-radius:28px;
+      border:1px solid rgba(252,217,6,.18);
+      pointer-events:none;
+    }
+    .top-badge{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      align-self:start;
+      width:max-content;
+      padding:10px 16px;
+      border-radius:999px;
+      background:rgba(252,217,6,.12);
+      color:var(--amarillo);
+      border:1px solid rgba(252,217,6,.24);
+      font-size:.9rem;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+      font-weight:700;
+    }
+    .hero-copy{ align-self:center; max-width:760px; }
+    .hero-copy h1{
+      margin:0 0 14px;
+      font-size:clamp(2.8rem, 6vw, 5.5rem);
+      line-height:.95;
+      letter-spacing:.04em;
+      text-transform:uppercase;
+      color:var(--amarillo);
+      text-shadow:0 8px 30px rgba(0,0,0,.35);
+    }
+    .hero-copy h2{
+      margin:0 0 18px;
+      font-size:clamp(1.1rem, 2vw, 1.55rem);
+      font-weight:700;
+      color:#fff;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+    }
+    .hero-copy p{
+      margin:0;
+      max-width:680px;
+      font-size:clamp(1rem, 1.45vw, 1.16rem);
+      line-height:1.72;
+      color:var(--muted);
+    }
+    .hero-actions{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      gap:16px;
+    }
+    .cta{
+      appearance:none; border:none; cursor:pointer;
+      padding:16px 28px;
+      border-radius:18px;
+      background:linear-gradient(180deg, #fcd906, #e1be00);
+      color:#09213a;
+      font-size:1rem;
+      font-weight:900;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      box-shadow:0 14px 34px rgba(252,217,6,.24);
+      transition:transform .18s ease, box-shadow .18s ease;
+    }
+    .cta:hover{ transform:translateY(-2px); box-shadow:0 18px 38px rgba(252,217,6,.30); }
+    .mini-note{
+      font-size:.95rem;
+      line-height:1.5;
+      color:#e8eef6;
+      max-width:390px;
+      padding:14px 16px;
+      border-radius:16px;
+      background:rgba(4,22,39,.72);
+      border:1px solid rgba(252,217,6,.16);
+    }
+    .scan-line{
+      position:absolute; left:0; right:0; top:0; height:120px;
+      background:linear-gradient(180deg, rgba(252,217,6,.18), rgba(252,217,6,0));
+      filter:blur(16px);
+      animation: scan 6s ease-in-out infinite;
+      opacity:.6;
+    }
+    @keyframes scan {
+      0%,100%{ transform:translateY(-50px); }
+      50%{ transform:translateY(calc(100vh - 130px)); }
+    }
+
+    /* Loading */
+    .loading{ place-items:center; }
+    .loading-card{
+      width:min(760px, 94vw);
+      padding:clamp(28px, 3vw, 42px);
+      border-radius:30px;
+      background:linear-gradient(180deg, rgba(3,55,96,.88), rgba(4,24,43,.92));
+      border:1px solid rgba(252,217,6,.26);
+      box-shadow:var(--shadow);
+      text-align:center;
+    }
+    .loading-card h2{ margin:0 0 10px; color:var(--amarillo); text-transform:uppercase; letter-spacing:.08em; }
+    .loading-card p{ margin:0 0 24px; color:var(--muted); }
+    .progress-shell{
+      height:18px; border-radius:999px; overflow:hidden;
+      background:rgba(255,255,255,.08); border:1px solid rgba(252,217,6,.18);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.03);
+    }
+    .progress-bar{
+      width:0%; height:100%;
+      background:linear-gradient(90deg, #fcd906, #f7e77a 55%, #fcd906 100%);
+      box-shadow:0 0 24px rgba(252,217,6,.35);
+      transition:width .24s linear;
+    }
+    .status-wrap{ min-height:78px; padding-top:18px; }
+    .status{
+      font-size:1rem; letter-spacing:.08em; text-transform:uppercase; color:#fff; font-weight:800;
+    }
+    .percent{ margin-top:8px; font-size:.95rem; color:var(--muted); }
+
+    /* Deck */
+    .deck{
+      display:grid;
+      grid-template-columns:minmax(260px, 300px) minmax(0, 1fr);
+      gap:22px;
+      height:100%;
+    }
+    .sidebar, .main-panel{
+      min-height:0;
+      border-radius:28px;
+      background:linear-gradient(180deg, rgba(3,55,96,.86), rgba(4,22,39,.92));
+      border:1px solid rgba(252,217,6,.22);
+      box-shadow:var(--shadow);
+      backdrop-filter: blur(4px);
+      overflow:hidden;
+      position:relative;
+    }
+    .sidebar{
+      padding:24px 22px;
+      display:grid;
+      grid-template-rows:auto auto auto 1fr auto;
+      gap:18px;
+    }
+    .sidebar::after, .main-panel::after{
+      content:"";
+      position:absolute; inset:14px;
+      border:1px solid rgba(252,217,6,.08);
+      border-radius:20px; pointer-events:none;
+    }
+    .sidebar h3{
+      margin:0; font-size:1.12rem; text-transform:uppercase; letter-spacing:.08em; color:var(--amarillo);
+    }
+    .meta-pill{
+      display:inline-flex; align-items:center; gap:8px; width:max-content;
+      padding:8px 12px; border-radius:999px; font-size:.82rem; font-weight:800; letter-spacing:.08em;
+      background:rgba(252,217,6,.12); color:var(--amarillo); border:1px solid rgba(252,217,6,.20);
+      text-transform:uppercase;
+    }
+    .case-note{
+      padding:16px 16px 14px;
+      border-radius:20px;
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.06);
+      line-height:1.65;
+      color:#d7e1ed;
+      font-size:.97rem;
+    }
+    .side-title{
+      font-size:.82rem; text-transform:uppercase; letter-spacing:.1em; color:#9fb8d4; font-weight:700; margin-bottom:10px;
+    }
+    .evidence-card, .summary-card, .status-card{
+      padding:16px;
+      border-radius:20px;
+      background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.03));
+      border:1px solid rgba(255,255,255,.07);
+    }
+    .evidence-card strong{ display:block; color:var(--amarillo); margin-bottom:8px; text-transform:uppercase; letter-spacing:.06em; }
+    .evidence-card p, .summary-card p, .status-card p{ margin:0; color:#dce6f0; line-height:1.6; font-size:.94rem; }
+    .bullet-list{ display:grid; gap:10px; }
+    .bullet-item{
+      display:grid; grid-template-columns:12px 1fr; gap:10px; align-items:start; color:#eaf0f8; font-size:.95rem; line-height:1.5;
+    }
+    .dot{ width:12px; height:12px; border-radius:50%; background:var(--amarillo); box-shadow:0 0 0 4px rgba(252,217,6,.13); margin-top:4px; }
+    .side-footer{ color:#9db3cb; font-size:.88rem; line-height:1.55; }
+
+    .main-panel{
+      display:grid;
+      grid-template-rows:auto 1fr auto;
+      padding:22px;
+      gap:18px;
+    }
+    .main-header{
+      display:grid;
+      grid-template-columns:auto 1fr auto;
+      align-items:center;
+      gap:14px;
+      min-width:0;
+    }
+    .mission-tag{
+      display:inline-flex; align-items:center; gap:8px; width:max-content;
+      padding:10px 14px; border-radius:14px;
+      background:rgba(252,217,6,.12); color:var(--amarillo);
+      border:1px solid rgba(252,217,6,.22);
+      font-weight:900; letter-spacing:.08em; text-transform:uppercase; font-size:.83rem;
+    }
+    .header-copy{ min-width:0; }
+    .header-copy h1{
+      margin:0; font-size:clamp(1.35rem, 2.4vw, 2rem); text-transform:uppercase; letter-spacing:.05em; color:#fff;
+    }
+    .header-copy p{ margin:6px 0 0; color:#b9cadd; font-size:.95rem; }
+    .header-tools{ display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
+    .tool-btn, .nav-btn, .action-btn{
+      appearance:none; border:none; cursor:pointer; border-radius:14px;
+      font-weight:800; letter-spacing:.05em;
+      transition:transform .18s ease, filter .18s ease, opacity .18s ease;
+    }
+    .tool-btn:hover, .nav-btn:hover, .action-btn:hover{ transform:translateY(-1px); filter:brightness(1.04); }
+    .tool-btn{
+      padding:11px 14px; font-size:.82rem; text-transform:uppercase;
+      color:#e7eef7; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.08);
+    }
+    .slide-shell{
+      min-height:0;
+      height:100%;
+      border-radius:24px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02)),
+        radial-gradient(circle at 10% 10%, rgba(252,217,6,.08), transparent 22%);
+      border:1px solid rgba(252,217,6,.14);
+      overflow:hidden;
+      position:relative;
+    }
+    .slide-shell::before{
+      content:"";
+      position:absolute; inset:0;
+      background:
+        linear-gradient(180deg, transparent, rgba(0,0,0,.08)),
+        linear-gradient(90deg, rgba(255,255,255,.02), transparent 18%, transparent 82%, rgba(255,255,255,.02));
+      pointer-events:none;
+    }
+    .slides{ height:100%; min-height:0; position:relative; }
+    .slide{
+      position:absolute; inset:0;
+      padding:var(--slide-pad);
+      display:none;
+      grid-template-rows:auto 1fr auto;
+      gap:22px;
+      align-content:start;
+      overflow:auto;
+    }
+    .slide.active{ display:grid; }
+    .slide-top .eyebrow{
+      display:inline-block;
+      margin-bottom:10px;
+      color:var(--amarillo); font-weight:900; text-transform:uppercase; letter-spacing:.1em; font-size:.82rem;
+    }
+    .slide-top h2{
+      margin:0 0 10px;
+      font-size:clamp(1.65rem, 3vw, 2.6rem);
+      line-height:1.08; text-transform:uppercase; letter-spacing:.04em;
+    }
+    .slide-top .lead{
+      margin:0; max-width:900px; line-height:1.72; color:var(--muted); font-size:clamp(1rem, 1.4vw, 1.12rem);
+    }
+    .content-grid{ display:grid; gap:18px; align-content:start; }
+    .columns-2{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .columns-3{ grid-template-columns:repeat(3, minmax(0,1fr)); }
+    .card{
+      padding:18px 18px 16px;
+      border-radius:22px;
+      background:linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.03));
+      border:1px solid rgba(255,255,255,.08);
+      min-height:0;
+    }
+    .card h3{
+      margin:0 0 10px; color:var(--amarillo); text-transform:uppercase; letter-spacing:.06em; font-size:.96rem;
+    }
+    .card p, .card li{ margin:0; color:#e8eef6; line-height:1.62; }
+    .card ul{ margin:0; padding-left:18px; display:grid; gap:8px; }
+    .quote-band{
+      padding:18px 20px;
+      border-radius:20px;
+      background:linear-gradient(90deg, rgba(252,217,6,.14), rgba(252,217,6,.03));
+      border:1px solid rgba(252,217,6,.22);
+      color:#fff; font-size:1.04rem; line-height:1.68; font-weight:700;
+    }
+    .option-row{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; }
+    .option-box{
+      padding:20px;
+      border-radius:22px;
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.08);
+      text-align:center;
+      min-height:150px;
+      display:grid; place-items:center;
+      font-weight:800; font-size:1.08rem; line-height:1.35;
+    }
+    .mini-kicker{ color:#a9bed7; text-transform:uppercase; letter-spacing:.1em; font-size:.78rem; font-weight:800; }
+    .prompt-box{
+      padding:20px;
+      border-radius:22px;
+      background:rgba(8,78,139,.18);
+      border:1px solid rgba(8,78,139,.36);
+    }
+    .prompt-box strong{ color:var(--amarillo); display:block; margin-bottom:10px; text-transform:uppercase; letter-spacing:.08em; }
+    .question{
+      font-size:clamp(1.08rem, 1.65vw, 1.28rem);
+      line-height:1.6;
+      color:#fff;
+      font-weight:800;
+    }
+    .compare-table{
+      display:grid; gap:14px;
+    }
+    .compare-row{
+      display:grid; grid-template-columns:1.1fr 1fr 1fr 1fr; gap:10px;
+      align-items:stretch;
+    }
+    .compare-row.header > div{ font-size:.78rem; text-transform:uppercase; letter-spacing:.12em; color:#a9bed7; font-weight:900; }
+    .compare-row > div{
+      padding:14px 14px 12px;
+      border-radius:18px;
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.08);
+      line-height:1.5;
+      min-height:76px;
+    }
+    .compare-row .game{ font-weight:800; color:#fff; }
+    .empty-fill{ color:#9cb3cc; font-style:italic; }
+
+    .cryptex-wrap{
+      display:grid; gap:20px; align-content:start;
+    }
+    .cryptex-visual{
+      display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap;
+      padding:18px 0 8px;
+    }
+    .ring{
+      width:62px; height:82px; border-radius:18px;
+      display:grid; place-items:center;
+      background:linear-gradient(180deg, rgba(252,217,6,.18), rgba(255,255,255,.06));
+      border:1px solid rgba(252,217,6,.34);
+      color:#fff; font-size:1.35rem; font-weight:900; text-transform:uppercase;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 8px 20px rgba(0,0,0,.18);
+    }
+    .cryptex-form{
+      display:flex; gap:12px; flex-wrap:wrap; align-items:center;
+    }
+    .cryptex-form input{
+      flex:1 1 280px;
+      min-width:240px;
+      padding:14px 16px;
+      border-radius:14px; border:1px solid rgba(252,217,6,.22);
+      background:rgba(255,255,255,.06); color:#fff; font-size:1rem;
+      outline:none;
+    }
+    .cryptex-form input:focus{ border-color:rgba(252,217,6,.46); box-shadow:0 0 0 4px rgba(252,217,6,.09); }
+    .action-btn{
+      padding:14px 18px; font-size:.92rem; text-transform:uppercase;
+      color:#0b2744; background:linear-gradient(180deg, #fcd906, #e4c100);
+    }
+    .feedback{
+      min-height:26px; font-weight:800; letter-spacing:.03em;
+    }
+    .feedback.ok{ color:#b7ffd0; }
+    .feedback.err{ color:#ffd6d6; }
+    .unlock-panel{
+      display:none;
+      padding:20px;
+      border-radius:22px;
+      background:linear-gradient(180deg, rgba(252,217,6,.12), rgba(252,217,6,.04));
+      border:1px solid rgba(252,217,6,.24);
+    }
+    .unlock-panel.visible{ display:block; }
+    .unlock-panel h3{ margin:0 0 10px; color:var(--amarillo); text-transform:uppercase; }
+
+    .slide-bottom{
+      display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+      padding-top:4px;
+    }
+    .nav-btn{
+      padding:13px 18px; font-size:.9rem; text-transform:uppercase;
+      color:#fff; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.08);
+    }
+    .nav-btn.primary{ background:linear-gradient(180deg, #fcd906, #e5c100); color:#0c2640; border-color:transparent; }
+    .nav-btn[disabled]{ opacity:.42; cursor:not-allowed; transform:none!important; }
+    .slide-count{
+      color:#a8bfd6; font-size:.9rem; letter-spacing:.08em; text-transform:uppercase; font-weight:800;
+    }
+    .message-end{
+      color:#b7c9db; font-size:.92rem; line-height:1.6;
+      padding:0 2px;
+    }
+
+    @media (max-width: 1080px){
+      .deck{ grid-template-columns:1fr; }
+      .sidebar{ grid-template-rows:auto auto auto auto auto; }
+      .main-header{ grid-template-columns:1fr; align-items:start; }
+      .header-tools{ justify-content:flex-start; }
+      .option-row, .columns-3, .compare-row{ grid-template-columns:1fr; }
+      .columns-2{ grid-template-columns:1fr; }
+    }
+    @media (max-width: 760px){
+      .screen, .main-panel, .sidebar, .slide{ padding:16px; }
+      .intro-frame{ min-height:82vh; }
+      .hero-copy h1{ font-size:clamp(2.4rem, 12vw, 4.6rem); }
+      .slide-top h2{ font-size:clamp(1.45rem, 7vw, 2rem); }
+      .option-box{ min-height:110px; }
+      .cryptex-form{ flex-direction:column; align-items:stretch; }
+      .action-btn{ width:100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="particles"></div>
+  <div class="noise"></div>
+
+  <section class="screen intro active" id="introScreen">
+    <div class="scan-line"></div>
+    <div class="intro-frame">
+      <div class="top-badge">Operación: Didáctica Perdida</div>
+      <div class="hero-copy">
+        <h1>Misión 2</h1>
+        <h2>Reconstruyendo el diseño del caso</h2>
+        <p>
+          El caso avanza: tras la primera inspección, ahora aparecieron <strong>rastros de cenizas de cigarrillo</strong>
+          en la escena del crimen. Esta nueva evidencia permite descartar sospechosos, pero también revela algo
+          inquietante: <strong>esto no fue improvisado</strong>. Para acercarnos al culpable, debemos comprender cómo se
+          estructura una experiencia y cómo operan sus componentes cuando un juego entra en acción.
+        </p>
+      </div>
+      <div class="hero-actions">
+        <button class="cta" id="startMission">Iniciar análisis</button>
+        <div class="mini-note">
+          Analizaremos <strong>mecánicas, dinámicas y elementos</strong> a partir de juegos de mesa reales.
+          La nueva pista de <strong>cenizas de cigarrillo</strong> quedará integrada al expediente mientras reconstruimos su diseño.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen loading" id="loadingScreen" hidden>
+    <div class="loading-card">
+      <h2>Cargando expediente de análisis</h2>
+      <p>Preparando laboratorio de observación lúdica...</p>
+      <div class="progress-shell">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <div class="status-wrap">
+        <div class="status" id="loadingStatus">Analizando evidencia...</div>
+        <div class="percent" id="loadingPercent">0%</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen deck" id="deckScreen" hidden>
+    <aside class="sidebar">
+      <div class="meta-pill">Expediente activo · M2</div>
+      <div>
+        <h3>Reconstruyendo el diseño del caso</h3>
+        <div class="case-note">
+          Estamos en la fase de observación estructural del caso. La meta es distinguir con claridad
+          <strong>mecánica, dinámica y elemento</strong> para comprender cómo se construye una experiencia gamificada.
+        </div>
+      </div>
+      <div class="evidence-card">
+        <div class="side-title">Pista activa</div>
+        <strong>Rastros de cenizas de cigarrillo</strong>
+        <p>
+          La nueva evidencia hallada en la escena permite seguir descartando sospechosos. Ahora debemos determinar
+          qué tipo de mente pudo planificar una experiencia con tanta intención.
+        </p>
+      </div>
+      <div class="summary-card">
+        <div class="side-title">Foco del módulo</div>
+        <div class="bullet-list">
+          <div class="bullet-item"><span class="dot"></span><span>Distinguir mecánica, dinámica y elemento.</span></div>
+          <div class="bullet-item"><span class="dot"></span><span>Leer el diseño de juegos reales de tu ludoteca.</span></div>
+          <div class="bullet-item"><span class="dot"></span><span>Resolver un crúptex para validar la evidencia.</span></div>
+        </div>
+      </div>
+      <div class="status-card">
+        <div class="side-title">Estado de avance</div>
+        <p id="sideProgress">Pantalla 1 de 11 · Expediente inicial cargado.</p>
+      </div>
+      <div class="side-footer">
+        Mantén el foco en el contenido: cada caso práctico te permitirá mirar más allá de los componentes visibles
+        y leer cómo se articula una experiencia.
+      </div>
+    </aside>
+
+    <main class="main-panel">
+      <div class="main-header">
+        <div class="mission-tag">Misión 2</div>
+        <div class="header-copy">
+          <h1 id="headerTitle">Reconstruyendo el diseño del caso</h1>
+          <p id="headerSubtitle">Mecánicas, dinámicas y elementos en acción.</p>
+        </div>
+        <div class="header-tools">
+          <button class="tool-btn" id="fullscreenBtn">Pantalla completa</button>
+        </div>
+      </div>
+
+      <div class="slide-shell">
+        <div class="slides">
+
+          <article class="slide active" data-title="La evidencia cambia el caso" data-subtitle="Puente narrativo hacia el análisis estructural.">
+            <div class="slide-top">
+              <div class="eyebrow">Pantalla 1 · Puente narrativo</div>
+              <h2>La evidencia cambia el caso</h2>
+              <p class="lead">
+                Los rastros de cenizas de cigarrillo encontrados en la escena del crimen confirman un nuevo indicio del caso.
+                Esta evidencia no solo ayuda a descartar sospechosos: también sugiere <strong>planificación, intención y estructura</strong>.
+                Si queremos avanzar en la investigación, debemos aprender a leer cómo se construye una experiencia.
+              </p>
+            </div>
+            <div class="content-grid">
+              <div class="quote-band">
+                Pregunta clave: <strong>¿qué diferencia una mecánica, una dinámica y un elemento?</strong>
+              </div>
+              <div class="prompt-box">
+                <strong>Conexión con el caso</strong>
+                <div class="question">No basta con reunir pistas físicas. Ahora necesitamos comprender cómo estaba organizado el movimiento dentro de la experiencia.</div>
+              </div>
+            </div>
+            <div class="slide-bottom">
+              <div class="slide-count">1 / 11</div>
+              <div>
+                <button class="nav-btn" disabled>Anterior</button>
+                <button class="nav-btn primary next-btn">Siguiente</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="slide" data-title="Pregunta clave" data-subtitle="Activación inicial para ordenar las capas del juego.">
+            <div class="slide-top">
+              <div class="eyebrow">Pantalla 2 · Activación</div>
+              <h2>Cuando jugamos, ¿qué es lo que realmente nos hace actuar?</h2>
+              <p class="lead">
+                En muchas experiencias mezclamos acción, emoción y componentes visibles como si fueran lo mismo.
+                Hoy vamos a ordenar estas tres capas para comprender mejor cómo funciona una experiencia de juego... y una experiencia gamificada.
+              </p>
+            </div>
+            <div class="content-grid">
+              <div class="option-row">
+                <div class="option-box">Lo que hacemos</div>
+                <div class="option-box">Lo que emerge al jugar</div>
+                <div class="option-box">Lo que vemos y manipulamos</div>
+              </div>
+              <div class="quote-band">La observación correcta del diseño comienza cuando dejamos de usar estos conceptos como si fueran sinónimos.</div>
+            </div>
+            <div class="slide-bottom">
+              <div class="slide-count">2 / 11</div>
+              <div>
+                <button class="nav-btn prev-btn">Anterior</button>
+                <button class="nav-btn primary next-btn">Siguiente</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="slide" data-title="Ordenando la evidencia" data-subtitle="Marco conceptual base del módulo.">
+            <div class="slide-top">
+              <div class="eyebrow">Pantalla 3 · Marco conceptual</div>
+              <h2>Ordenando la evidencia</h2>
+              <p class="lead">
+                Una experiencia se comprende mejor cuando distinguimos con claridad qué le hace hacer algo al jugador,
+                qué emerge de esa interacción y qué elementos vuelven visible la experiencia.
+              </p>
+            </div>
+            <div class="content-grid columns-3">
+              <div class="card">
+                <h3>Mecánica</h3>
+                <p>Es la estructura de acción del juego. Es aquello que el sistema te hace hacer.</p>
+              </div>
+              <div class="card">
+                <h3>Dinámica</h3>
+                <p>Es lo que emerge cuando interactuamos con esa estructura. Es la experiencia viva que aparece al jugar.</p>
+              </div>
+              <div class="card">
+                <h3>Elemento</h3>
+                <p>Es lo visible, tangible o reconocible que materializa la experiencia. Ayuda a sostenerla y comunicarla.</p>
+              </div>
+              <div class="quote-band" style="grid-column:1/-1;">No son lo mismo, pero trabajan juntos.</div>
+            </div>
+            <div class="slide-bottom">
+              <div class="slide-count">3 / 11</div>
+              <div>
+                <button class="nav-btn prev-btn">Anterior</button>
+                <button class="nav-btn primary next-btn">Ver ejemplos</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="slide" data-title="Caso práctico 1: Toma 6" data-subtitle="Leer el diseño del juego desde sus capas.">
+            <div class="slide-top">
+              <div class="eyebrow">Pantalla 4 · Caso práctico</div>
+              <h2>Caso práctico 1: Toma 6</h2>
+              <p class="lead">
+                Observemos este juego y tratemos de leer su diseño. Aquí no nos interesa solo saber cómo se gana;
+                nos interesa comprender qué obliga a hacer al jugador, qué comienza a pasar entre quienes participan y qué sostiene materialmente esa experiencia.
+              </p>
+            </div>
+            <div class="content-grid columns-3">
+              <div class="card">
+                <h3>Mecánica</h3>
+                <ul>
+                  <li>Gestión de mano</li>
+                  <li>Selección de carta</li>
+                  <li>Resolución simultánea</li>
+                </ul>
+              </div>
+              <div class="card">
+                <h3>Dinámica</h3>
+                <ul>
+                  <li>Tensión</li>
+                  <li>Anticipación</li>
+                  <li>Lectura de las decisiones del resto</li>
+                </ul>
+              </div>
+              <div class="card">
+                <h3>Elemento</h3>
+                <ul>
+                  <li>Cartas numeradas</li>
+                  <li>Filas visibles</li>
+                  <li>Sistema claro de penalización</li>
+                </ul>
+              </div>
+            </div>
+            <div class="content-grid">
+              <div class="prompt-box">
+                <strong>Pregunta de observación</strong>
+                <div class="question">¿Qué hace el jugador, qué provoca eso y qué lo sostiene materialmente?</div>
+              </div>
+            </div>
+            <div class="slide-bottom">
+              <div class="slide-count">4 / 11</div>
+              <div>
+                <button class="nav-btn prev-btn">Anterior</button>
+                <button class="nav-btn primary next-btn">Siguiente caso</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="slide" data-title="Caso práctico 2: Dobble" data-subtitle="Comparar cómo cambia la experiencia cuando cambia la estructura.">
+            <div class="slide-top">
+              <div class="eyebrow">Pantalla 5 · Caso práctico</div>
+              <h2>Caso práctico 2: Dobble</h2>
+              <p class="lead">
+                Ahora observemos cómo cambia la experiencia cuando cambia la estructura del juego.
+                Una mecánica distinta no solo modifica la acción: también transforma la energía que emerge durante la partida.
+              </p>
+            </div>
+            <div class="content-grid columns-3">
+              <div class="card">
+                <h3>Mecánica</h3>
+                <ul>
+                  <li>Reconocimiento visual</li>
+                  <li>Identificación rápida de coincidencias</li>
+                  <li>Respuesta inmediata</li>
+                </ul>
+              </div>
+              <div class="card">
+                <h3>Dinámica</h3>
+                <ul>
+                  <li>Velocidad</li>
+                  <li>Presión</li>
+                  <li>Caos controlado</li>
+                  <li>Atención sostenida</li>
+                </ul>
+              </div>
+              <div class="card">
+                <h3>Elemento</h3>
+                <ul>
+                  <li>Cartas circulares</li>
+                  <li>Símbolos</li>
+                  <li>Diseño visual repetitivo y compacto</li>
+                </ul>
+              </div>
+            </div>
+            <div class="quote-band">Una mecánica distinta produce una experiencia distinta.</div>
+            <div class="slide-bottom">
+              <div class="slide-count">5 / 11</div>
+              <div>
+                <button class="nav-btn prev-btn">Anterior</button>
+                <button class="nav-btn primary next-btn">Continuar</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="slide" data-title="Caso práctico 3: análisis avanzado" data-subtitle="Espacio flexible para el juego que mostrarás en vivo.">
+            <div class="slide-top">
+              <div class="eyebrow">Pantalla 6 · Caso práctico flexible</div>
+              <h2>Caso práctico 3: análisis avanzado</h2>
+              <p class="lead">
+                Ahora observemos un nuevo juego y pongamos a prueba nuestra lectura del diseño. Este espacio puede utilizarse con
+                <strong>Chicken Army</strong>, <strong>Misión Cumplida</strong>, <strong>Tesoros del Rey Pirata</strong> u otro juego de tu ludoteca.
+              </p>
+            </div>
+            <div class="content-grid columns-3">
+              <div class="card">
+                <h3>Mecánica</h3>
+                <p class="empty-fill">Completar en vivo a partir del juego mostrado.</p>
+              </div>
+              <div class="card">
+                <h3>Dinámica</h3>
+                <p class="empty-fill">¿Qué empieza a pasar durante la partida?</p>
+              </div>
+              <div class="card">
+                <h3>Elemento</h3>
+                <p class="empty-fill">¿Qué componentes vuelven visible esa experiencia?</p>
+              </div>
+            </div>
+            <div class="content-grid">
+              <div class="prompt-box">
+                <strong>Preguntas guía</strong>
+                <div class="question">¿Qué hace el jugador? ¿Qué comienza a pasar durante la partida? ¿Qué elementos sostienen esa experiencia?</div>
+              </div>
+            </div>
+            <div class="slide-bottom">
+              <div class="slide-count">6 / 11</div>
+              <div>
+                <button class="nav-btn prev-btn">Anterior</button>
+                <button class="nav-btn primary next-btn">Comparar evidencias</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="slide" data-title="Comparando evidencias" data-subtitle="Síntesis del análisis realizado con los juegos.">
+            <div class="slide-top">
+              <div class="eyebrow">Pantalla 7 · Síntesis</div>
+              <h2>Comparando evidencias</h2>
+              <p class="lead">
+                Ya no estamos mirando solo juegos. Estamos aprendiendo a leer relaciones entre acción, experiencia y soporte.
+              </p>
+            </div>
+            <div class="compare-table">
+              <div class="compare-row header">
+                <div>Juego</div><div>Mecánica principal</div><div>Dinámica</div><div>Elemento visible clave</div>
+              </div>
+              <div class="compare-row">
+                <div class="game">Toma 6</div>
+                <div>Gestión de mano</div>
+                <div>Tensión y anticipación</div>
+                <div>Cartas y filas</div>
+              </div>
+              <div class="compare-row">
+                <div class="game">Dobble</div>
+                <div>Reconocimiento visual</div>
+                <div>Velocidad y presión</div>
+                <div>Símbolos y cartas</div>
+              </div>
+              <div class="compare-row">
+                <div class="game">Juego analizado en vivo</div>
+                <div class="empty-fill">Completar en vivo</div>
+                <div class="empty-fill">Completar en vivo</div>
+                <div class="empty-fill">Completar en vivo</div>
+              </div>
+            </div>
+            <div class="quote-band">No basta con mirar lo que hay sobre la mesa. Hay que comprender cómo interactúa todo.</div>
+            <div class="slide-bottom">
+              <div class="slide-count">7 / 11</div>
+              <div>
+                <button class="nav-btn prev-btn">Anterior</button>
+                <button class="nav-btn primary next-btn">Desbloquear crúptex</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="slide" data-title="Crúptex de evidencia" data-subtitle="Prueba de comprensión para abrir el siguiente informe.">
+            <div class="slide-top">
+              <div class="eyebrow">Pantalla 8 · Momento interactivo</div>
+              <h2>Crúptex de evidencia</h2>
+              <p class="lead">
+                Para desbloquear el siguiente informe, resuelve el enigma. Si la respuesta es correcta, la estructura del caso empezará a ordenarse.
+              </p>
+            </div>
+            <div class="cryptex-wrap">
+              <div class="card">
+                <h3>Enigma</h3>
+                <p>
+                  No es lo que emerge espontáneamente al jugar.<br>
+                  No es lo visible sobre la mesa.<br>
+                  Es la estructura que hace actuar al jugador.
+                </p>
+              </div>
+              <div class="cryptex-visual" aria-hidden="true">
+                <div class="ring" id="ring1">?</div>
+                <div class="ring" id="ring2">?</div>
+                <div class="ring" id="ring3">?</div>
+                <div class="ring" id="ring4">?</div>
+                <div class="ring" id="ring5">?</div>
+                <div class="ring" id="ring6">?</div>
+                <div class="ring" id="ring7">?</div>
+                <div class="ring" id="ring8">?</div>
+              </div>
+              <div class="cryptex-form">
+                <input type="text" id="cryptexInput" placeholder="Ingresa la palabra correcta" autocomplete="off" />
+                <button class="action-btn" id="solveCryptex">Validar evidencia</button>
+              </div>
+              <div class="feedback" id="cryptexFeedback"></div>
+              <div class="unlock-panel" id="unlockPanel">
+                <h3>Evidencia validada</h3>
+                <p>
+                  La estructura del caso comienza a ordenarse. Ya no estamos improvisando hipótesis: estamos leyendo diseño.
+                </p>
+              </div>
+            </div>
+            <div class="slide-bottom">
+              <div class="slide-count">8 / 11</div>
+              <div>
+                <button class="nav-btn prev-btn">Anterior</button>
+                <button class="nav-btn primary next-btn" id="toReportBtn" disabled>Abrir informe</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="slide" data-title="Veredicto del módulo" data-subtitle="Síntesis conceptual y lectura del caso.">
+            <div class="slide-top">
+              <div class="eyebrow">Pantalla 9 · Veredicto</div>
+              <h2>Veredicto del módulo</h2>
+              <p class="lead">
+                Una experiencia gamificada no se construye sumando adornos. Se construye articulando capas que orientan la acción,
+                hacen emerger dinámicas y vuelven visible la experiencia.
+              </p>
+            </div>
+            <div class="content-grid columns-3">
+              <div class="card"><h3>Mecánicas</h3><p>Hacen actuar. Delimitan cómo entra el jugador al sistema y qué decisiones puede tomar.</p></div>
+              <div class="card"><h3>Dinámicas</h3><p>Emergen de la interacción. Dan tono, tensión, colaboración, presión o anticipación.</p></div>
+              <div class="card"><h3>Elementos</h3><p>Vuelven visible y tangible la experiencia. Ayudan a sostenerla, comunicarla y recordarla.</p></div>
+            </div>
+            <div class="quote-band">Cuando comprendemos eso, ya no solo jugamos. <strong>Leemos el diseño.</strong></div>
+            <div class="slide-bottom">
+              <div class="slide-count">9 / 11</div>
+              <div>
+                <button class="nav-btn prev-btn">Anterior</button>
+                <button class="nav-btn primary next-btn">Continuar</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="slide" data-title="Pista liberada" data-subtitle="Nueva evidencia validada para continuar el caso.">
+            <div class="slide-top">
+              <div class="eyebrow">Pantalla 10 · Pista liberada</div>
+              <h2>Pista liberada</h2>
+              <p class="lead">
+                La evidencia ya fue validada. El expediente del caso se actualiza con una nueva pista clara para seguir descartando sospechosos.
+              </p>
+            </div>
+            <div class="content-grid">
+              <div class="clue-highlight">
+                <span class="clue-kicker">Nueva pista del caso</span>
+                <div class="clue-text">En la escena del crimen encontramos cenizas de cigarrillo.</div>
+                <div class="clue-support">
+                  Vuelve al panel principal de sospechosos, integra esta nueva evidencia al expediente y continúa descartando posibilidades dentro de la investigación.
+                </div>
+              </div>
+            </div>
+            <div class="slide-bottom">
+              <div class="slide-count">10 / 11</div>
+              <div>
+                <button class="nav-btn prev-btn">Anterior</button>
+                <button class="nav-btn primary next-btn">Ir al cierre</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="slide" data-title="Cierre de misión" data-subtitle="Salida del módulo y continuidad hacia la investigación.">
+            <div class="slide-top">
+              <div class="eyebrow">Pantalla 11 · Cierre</div>
+              <h2>Cierre de misión</h2>
+              <p class="lead">
+                Misión completada. En este módulo distinguimos con claridad la relación entre <strong>mecánica, dinámica y elemento</strong>
+                para leer diseño en juegos reales y usar esa lectura dentro del caso.
+              </p>
+            </div>
+            <div class="content-grid">
+              <div class="quote-band">La investigación continúa. Regresa al tablero central y sigue descartando sospechosos con la nueva pista obtenida.</div>
+            </div>
+            <div class="slide-bottom">
+              <div class="message-end">Vuelve al panel principal para continuar con el caso.</div>
+              <div>
+                <button class="nav-btn prev-btn">Anterior</button>
+                <button class="nav-btn primary" id="restartMission">Reiniciar misión</button>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </div>
+
+      <div class="slide-bottom" style="padding-top:0;">
+        <div class="message-end">Módulo listo para incrustar en Genially o proyectar de forma autónoma.</div>
+      </div>
+    </main>
+  </section>
+
+  <script>
+    const introScreen = document.getElementById('introScreen');
+    const loadingScreen = document.getElementById('loadingScreen');
+    const deckScreen = document.getElementById('deckScreen');
+    const startMission = document.getElementById('startMission');
+    const progressBar = document.getElementById('progressBar');
+    const loadingStatus = document.getElementById('loadingStatus');
+    const loadingPercent = document.getElementById('loadingPercent');
+    const statuses = [
+      'Analizando evidencia...',
+      'Cruzando patrones de interacción...',
+      'Reconstruyendo estructuras de juego...',
+      'Perfilando decisiones de diseño...'
+    ];
+
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const headerTitle = document.getElementById('headerTitle');
+    const headerSubtitle = document.getElementById('headerSubtitle');
+    const sideProgress = document.getElementById('sideProgress');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    const cryptexInput = document.getElementById('cryptexInput');
+    const solveCryptex = document.getElementById('solveCryptex');
+    const cryptexFeedback = document.getElementById('cryptexFeedback');
+    const unlockPanel = document.getElementById('unlockPanel');
+    const toReportBtn = document.getElementById('toReportBtn');
+    const restartMission = document.getElementById('restartMission');
+
+    let currentSlide = 0;
+
+    function showScreen(el){
+      [introScreen, loadingScreen, deckScreen].forEach(s => {
+        s.classList.remove('active');
+        s.hidden = true;
+      });
+      el.hidden = false;
+      el.classList.add('active');
+    }
+
+    function runLoading(){
+      showScreen(loadingScreen);
+      let progress = 0;
+      let statusIndex = 0;
+      loadingStatus.textContent = statuses[0];
+      const interval = setInterval(() => {
+        progress += Math.floor(Math.random() * 9) + 4;
+        if(progress > 100) progress = 100;
+        progressBar.style.width = progress + '%';
+        loadingPercent.textContent = progress + '%';
+        if(progress > (statusIndex + 1) * 25 && statusIndex < statuses.length - 1){
+          statusIndex += 1;
+          loadingStatus.textContent = statuses[statusIndex];
+        }
+        if(progress >= 100){
+          clearInterval(interval);
+          setTimeout(() => {
+            showScreen(deckScreen);
+            updateSlide(0);
+          }, 500);
+        }
+      }, 140);
+    }
+
+    function updateSlide(index){
+      currentSlide = index;
+      slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
+      const active = slides[index];
+      headerTitle.textContent = active.dataset.title;
+      headerSubtitle.textContent = active.dataset.subtitle;
+      sideProgress.textContent = `Pantalla ${index + 1} de ${slides.length} · ${active.dataset.title}.`;
+    }
+
+    function nextSlide(){ if(currentSlide < slides.length - 1) updateSlide(currentSlide + 1); }
+    function prevSlide(){ if(currentSlide > 0) updateSlide(currentSlide - 1); }
+
+    document.addEventListener('click', (e) => {
+      if(e.target.classList.contains('next-btn')) nextSlide();
+      if(e.target.classList.contains('prev-btn')) prevSlide();
+    });
+
+    showScreen(introScreen);
+
+    startMission.addEventListener('click', runLoading);
+
+    fullscreenBtn.addEventListener('click', async () => {
+      try {
+        if(!document.fullscreenElement){
+          await document.documentElement.requestFullscreen();
+          fullscreenBtn.textContent = 'Salir pantalla completa';
+        } else {
+          await document.exitFullscreen();
+          fullscreenBtn.textContent = 'Pantalla completa';
+        }
+      } catch(err){
+        console.error(err);
+      }
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      fullscreenBtn.textContent = document.fullscreenElement ? 'Salir pantalla completa' : 'Pantalla completa';
+    });
+
+    function normalizeText(str){
+      return str
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z]/g, '')
+        .toUpperCase();
+    }
+
+    const rings = Array.from({length:8}, (_,i)=>document.getElementById(`ring${i+1}`));
+
+    solveCryptex.addEventListener('click', () => {
+      const value = normalizeText(cryptexInput.value.trim());
+      if(value === 'MECANICA'){
+        const letters = 'MECANICA'.split('');
+        letters.forEach((char, idx) => {
+          if(rings[idx]) rings[idx].textContent = char;
+        });
+        cryptexFeedback.textContent = 'Respuesta correcta. Evidencia validada.';
+        cryptexFeedback.className = 'feedback ok';
+        unlockPanel.classList.add('visible');
+        toReportBtn.disabled = false;
+      } else {
+        cryptexFeedback.textContent = 'Aún no. Revisa la diferencia entre lo que emerge, lo visible y la estructura de acción.';
+        cryptexFeedback.className = 'feedback err';
+        unlockPanel.classList.remove('visible');
+        toReportBtn.disabled = true;
+      }
+    });
+
+    cryptexInput.addEventListener('keydown', (e) => {
+      if(e.key === 'Enter') solveCryptex.click();
+    });
+
+    restartMission.addEventListener('click', () => {
+      progressBar.style.width = '0%';
+      loadingPercent.textContent = '0%';
+      cryptexInput.value = '';
+      cryptexFeedback.textContent = '';
+      cryptexFeedback.className = 'feedback';
+      unlockPanel.classList.remove('visible');
+      toReportBtn.disabled = true;
+      rings.forEach(r => r.textContent = '?');
+      updateSlide(0);
+      showScreen(introScreen);
+    });
+  </script>
+</body>
+</html>
